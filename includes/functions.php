@@ -35,6 +35,11 @@ function h($text) {
     return htmlspecialchars((string) $text, ENT_QUOTES, "UTF-8");
 }
 
+// output: a small colored label for a status, e.g. tag("Ordered") -> <span class="tag tag-ordered">Ordered</span>
+function tag($text) {
+    return '<span class="tag tag-' . strtolower(preg_replace("/[^A-Za-z]/", "", $text)) . '">' . h($text) . '</span>';
+}
+
 // input: read one trimmed text value from POST (arrays are ignored)
 function post($name) {
     $value = $_POST[$name] ?? "";

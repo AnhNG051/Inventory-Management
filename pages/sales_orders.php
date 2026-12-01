@@ -206,7 +206,7 @@ function action_button($id, $action, $label, $confirm = "") {
     echo '<form method="post" action="sales_orders.php?show=view&amp;id=' . h($id) . '"' . ($confirm ? ' data-confirm="' . h($confirm) . '"' : "") . '>';
     csrf_field();
     echo '<input type="hidden" name="so_id" value="' . h($id) . '"><input type="hidden" name="action" value="' . h($action) . '">';
-    echo '<button type="submit" class="btn">' . h($label) . '</button></form>';
+    echo '<button type="submit" class="btn' . ($action == "cancel" ? " light danger" : "") . '">' . h($label) . '</button></form>';
 }
 
 $titles = ["list" => "Sales Orders", "form" => ($id ? "Edit Sales Order" : "New Sales Order"),
@@ -219,7 +219,7 @@ page_start($titles[$view]);
 <div class="page-head">
     <h1>Sales Orders</h1>
     <div>
-        <a href="sales_orders.php?export=csv" class="btn">Export CSV</a>
+        <a href="sales_orders.php?export=csv" class="btn light">Export CSV</a>
         <a href="sales_orders.php?show=form" class="btn">+ New Sales Order</a>
     </div>
 </div>
@@ -273,7 +273,7 @@ page_start($titles[$view]);
                     <td><?= h(order_no("SO", $o["so_id"])) ?></td>
                     <td><?= h($o["customer"]) ?></td>
                     <td><?= h($o["order_date"]) ?></td>
-                    <td><?= h($o["status"]) ?></td>
+                    <td><?= tag($o["status"]) ?></td>
                     <td class="num"><?= h(money($o["total"])) ?></td>
                     <td><a href="sales_orders.php?show=view&amp;id=<?= h($o["so_id"]) ?>">View</a></td>
                 </tr>
@@ -330,7 +330,7 @@ page_start($titles[$view]);
 <div class="card">
     <h1>Sales Order <?= h(order_no("SO", $id)) ?></h1>
     <dl>
-        <dt>Status</dt><dd><?= h($orderStatus) ?></dd>
+        <dt>Status</dt><dd><?= tag($orderStatus) ?></dd>
         <dt>Customer</dt><dd><?= h($order["customer"]) ?></dd>
         <dt>Contact</dt><dd><?= h($order["email"]) ?>, <?= h($order["phone"]) ?></dd>
         <dt>Address</dt><dd><?= h($order["address"] !== "" ? $order["address"] : "-") ?></dd>
@@ -357,13 +357,13 @@ page_start($titles[$view]);
 
     <div class="actions-row no-print">
         <?php if ($orderStatus == "Pending"): ?>
-            <a href="sales_orders.php?show=form&amp;id=<?= h($id) ?>" class="btn">Edit</a>
+            <a href="sales_orders.php?show=form&amp;id=<?= h($id) ?>" class="btn light">Edit</a>
             <?php action_button($id, "complete", "Complete Order", "Complete this order? Stock will be reduced."); ?>
             <?php action_button($id, "cancel", "Cancel Order", "Cancel this sales order?"); ?>
         <?php elseif ($orderStatus == "Completed" && is_admin()): ?>
             <?php action_button($id, "cancel", "Cancel and Return Stock", "Cancel this completed order? The stock will be put back."); ?>
         <?php endif; ?>
-        <button type="button" class="btn" data-print>Print</button>
+        <button type="button" class="btn light" data-print>Print</button>
         <a href="sales_orders.php" class="btn light">Back to list</a>
     </div>
 </div>

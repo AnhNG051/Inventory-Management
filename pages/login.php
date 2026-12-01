@@ -107,7 +107,8 @@ page_start($registering ? "Register" : "Login", true);
 
 <?php if ($registering): ?>
 <div class="card narrow">
-    <h1>Register</h1>
+    <h1>Create your account</h1>
+    <p class="light">New accounts start as staff.</p>
     <form method="post" action="login.php?show=register" class="validate" novalidate>
         <?php csrf_field(); ?>
         <div class="field">
@@ -141,7 +142,8 @@ page_start($registering ? "Register" : "Login", true);
 </div>
 <?php else: ?>
 <div class="card narrow">
-    <h1>Login</h1>
+    <h1>Welcome back</h1>
+    <p class="light">Log in to manage your stock.</p>
     <?php if ($error): ?><div class="alert error"><?= h($error) ?></div><?php endif; ?>
     <form method="post" action="login.php" class="validate" novalidate>
         <?php csrf_field(); ?>

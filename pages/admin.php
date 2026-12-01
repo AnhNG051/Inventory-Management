@@ -166,8 +166,8 @@ page_start("Admin");
                 <tr>
                     <td><?= h($u["username"]) ?><?= $self ? " (you)" : "" ?></td>
                     <td class="hide-sm"><?= h($u["email"]) ?></td>
-                    <td><?= h($u["role"]) ?></td>
-                    <td><?= $u["locked_now"] ? "Locked" : ($u["is_active"] ? "Active" : "Disabled") ?></td>
+                    <td><?= tag($u["role"]) ?></td>
+                    <td><?= tag($u["locked_now"] ? "Locked" : ($u["is_active"] ? "Active" : "Disabled")) ?></td>
                     <td class="hide-sm"><?= h($u["last_login"] ?? "-") ?></td>
                     <td class="actions wrap">
                         <?php if (!$self): ?>

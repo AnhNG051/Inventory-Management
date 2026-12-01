@@ -41,18 +41,22 @@ $recent = $pdo->query("
     JOIN users u ON u.user_id = m.user_id
     ORDER BY m.movement_id DESC LIMIT 5")->fetchAll();
 
+$hour = (int) date("G");
+$greeting = $hour < 12 ? "Good morning" : ($hour < 18 ? "Good afternoon" : "Good evening");
+
 page_start("Dashboard");
 ?>
 
-<h1>Dashboard</h1>
+<h1><?= h($greeting) ?>, <?= h($_SESSION["username"]) ?></h1>
+<p class="light intro">Here is where your stock stands today.</p>
 
 <div class="stats">
     <div class="stat"><strong><?= h($totals["products"]) ?></strong>Active Products</div>
     <div class="stat"><strong><?= h(money($totals["value"])) ?></strong>Stock Value (cost)</div>
-    <div class="stat"><strong><?= h($totals["low"]) ?></strong>Low Stock</div>
+    <div class="stat <?= $totals["low"] > 0 ? "warn" : "good" ?>"><strong><?= h($totals["low"]) ?></strong>Low Stock</div>
     <div class="stat"><strong><?= h($pendingSales) ?></strong>Pending Sales Orders</div>
     <div class="stat"><strong><?= h($openPurchases) ?></strong>Open Purchase Orders</div>
-    <div class="stat"><strong><?= h(money($monthSales)) ?></strong>Sales This Month</div>
+    <div class="stat good"><strong><?= h(money($monthSales)) ?></strong>Sales This Month</div>
 </div>
 
 <div class="card">
@@ -65,7 +69,7 @@ page_start("Dashboard");
             <tr><th>SKU</th><th>Product</th><th>In Stock</th><th>Reorder Level</th><th></th></tr>
             <?php foreach ($lowStock as $p): ?>
                 <tr>
-                    <td><?= h($p["sku"]) ?></td>
+                    <td class="nowrap"><?= h($p["sku"]) ?></td>
                     <td><?= h($p["name"]) ?></td>
                     <td><?= h($p["quantity"]) ?></td>
                     <td><?= h($p["reorder_level"]) ?></td>
@@ -114,7 +118,7 @@ page_start("Dashboard");
                 <tr>
                     <td><?= h(order_no("PO", $o["po_id"])) ?></td>
                     <td><?= h($o["supplier"]) ?></td>
-                    <td><?= h($o["status"]) ?></td>
+                    <td><?= tag($o["status"]) ?></td>
                     <td class="hide-sm"><?= h($o["expected_date"] ?? "-") ?></td>
                     <td class="num"><?= h(money($o["total"])) ?></td>
                     <td><a href="purchase_orders.php?show=view&amp;id=<?= h($o["po_id"]) ?>">View</a></td>
@@ -137,7 +141,7 @@ page_start("Dashboard");
                 <tr>
                     <td><?= h($m["created_at"]) ?></td>
                     <td><?= h($m["product"]) ?></td>
-                    <td><?= h($m["type"]) ?></td>
+                    <td><?= tag($m["type"]) ?></td>
                     <td class="hide-sm"><?= h($m["reason"]) ?></td>
                     <td><?= h($m["quantity"]) ?></td>
                     <td class="hide-sm"><?= h($m["username"]) ?></td>

@@ -265,7 +265,7 @@ page_start($titles[$view]);
 <div class="page-head">
     <h1>Products</h1>
     <div>
-        <a href="products.php?export=csv" class="btn">Export CSV</a>
+        <a href="products.php?export=csv" class="btn light">Export CSV</a>
         <a href="products.php?show=form" class="btn">+ Add Product</a>
     </div>
 </div>
@@ -332,13 +332,13 @@ page_start($titles[$view]);
             </tr>
             <?php foreach ($products as $p): ?>
                 <tr>
-                    <td class="hide-xs"><?= h($p["sku"]) ?></td>
-                    <td><?= h($p["name"]) ?><?= $p["is_active"] ? "" : " (archived)" ?></td>
+                    <td class="hide-xs nowrap"><?= h($p["sku"]) ?></td>
+                    <td><?= h($p["name"]) ?><?= $p["is_active"] ? "" : " " . tag("Archived") ?></td>
                     <td class="hide-sm"><?= h($p["category"]) ?></td>
                     <td class="hide-sm"><?= h($p["supplier"]) ?></td>
                     <td class="hide-sm"><?= h(money($p["cost"])) ?></td>
                     <td><?= h(money($p["price"])) ?></td>
-                    <td><?= h($p["quantity"]) ?><?= $p["quantity"] <= $p["reorder_level"] ? " (low)" : "" ?></td>
+                    <td class="nowrap"><?= h($p["quantity"]) ?><?= $p["quantity"] <= $p["reorder_level"] ? " (low)" : "" ?></td>
                     <td class="actions">
                         <a href="products.php?show=form&amp;id=<?= h($p["product_id"]) ?>">Edit</a>
                         <?php if ($p["is_active"]): ?>

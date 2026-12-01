@@ -124,7 +124,7 @@ page_start("Stock");
                 <tr>
                     <td><?= h($m["created_at"]) ?></td>
                     <td><?= h($m["product"]) ?></td>
-                    <td><?= h($m["type"]) ?></td>
+                    <td><?= tag($m["type"]) ?></td>
                     <td><?= h($m["reason"]) ?></td>
                     <td><?= h($m["quantity"]) ?></td>
                     <td class="hide-sm"><?= h($m["note"]) ?></td>

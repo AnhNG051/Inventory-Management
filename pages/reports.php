@@ -259,7 +259,7 @@ page_start("Reports");
             <div class="field"><label for="to">To</label><input type="date" id="to" name="to" value="<?= h($to) ?>"></div>
             <div>
                 <button type="submit" class="btn">Show</button>
-                <a href="reports.php?<?= h(http_build_query(["type" => "movements", "from" => $from, "to" => $to, "export" => "csv"])) ?>" class="btn">Export CSV</a>
+                <a href="reports.php?<?= h(http_build_query(["type" => "movements", "from" => $from, "to" => $to, "export" => "csv"])) ?>" class="btn light">Export CSV</a>
             </div>
         </form>
     </div>
@@ -272,7 +272,7 @@ page_start("Reports");
                     <tr>
                         <td><?= h($r["created_at"]) ?></td>
                         <td><?= h($r["sku"] . " - " . $r["name"]) ?></td>
-                        <td><?= h($r["type"]) ?></td>
+                        <td><?= tag($r["type"]) ?></td>
                         <td><?= h($r["reason"]) ?></td>
                         <td class="num"><?= h($r["quantity"]) ?></td>
                         <td class="hide-sm"><?= h($r["note"]) ?></td>
