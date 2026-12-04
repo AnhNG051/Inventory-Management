@@ -41,22 +41,32 @@ $recent = $pdo->query("
     JOIN users u ON u.user_id = m.user_id
     ORDER BY m.movement_id DESC LIMIT 5")->fetchAll();
 
-$hour = (int) date("G");
-$greeting = $hour < 12 ? "Good morning" : ($hour < 18 ? "Good afternoon" : "Good evening");
+$daypart = daypart();   // morning, afternoon or evening (also colors the landscape)
 
 page_start("Dashboard");
 ?>
 
-<h1><?= h($greeting) ?>, <?= h($_SESSION["username"]) ?></h1>
-<p class="light intro">Here is where your stock stands today.</p>
+<section class="hero scene-<?= h($daypart) ?>">
+    <?php scene(); ?>
+    <div class="hero-text">
+        <h1>Good <?= h($daypart) ?>, <?= h($_SESSION["username"]) ?></h1>
+        <p>Here is where your stock stands today.</p>
+    </div>
+</section>
 
 <div class="stats">
-    <div class="stat"><strong><?= h($totals["products"]) ?></strong>Active Products</div>
-    <div class="stat"><strong><?= h(money($totals["value"])) ?></strong>Stock Value (cost)</div>
-    <div class="stat <?= $totals["low"] > 0 ? "warn" : "good" ?>"><strong><?= h($totals["low"]) ?></strong>Low Stock</div>
-    <div class="stat"><strong><?= h($pendingSales) ?></strong>Pending Sales Orders</div>
-    <div class="stat"><strong><?= h($openPurchases) ?></strong>Open Purchase Orders</div>
-    <div class="stat good"><strong><?= h(money($monthSales)) ?></strong>Sales This Month</div>
+    <div class="stat"><span class="stat-icon"><?php icon("products"); ?></span>
+        <strong><?= h($totals["products"]) ?></strong><span>Active Products</span></div>
+    <div class="stat"><span class="stat-icon"><?php icon("value"); ?></span>
+        <strong><?= h(money($totals["value"])) ?></strong><span>Stock Value (cost)</span></div>
+    <div class="stat <?= $totals["low"] > 0 ? "warn" : "good" ?>"><span class="stat-icon"><?php icon("alert"); ?></span>
+        <strong><?= h($totals["low"]) ?></strong><span>Low Stock</span></div>
+    <div class="stat"><span class="stat-icon"><?php icon("sales"); ?></span>
+        <strong><?= h($pendingSales) ?></strong><span>Pending Sales Orders</span></div>
+    <div class="stat"><span class="stat-icon"><?php icon("purchases"); ?></span>
+        <strong><?= h($openPurchases) ?></strong><span>Open Purchase Orders</span></div>
+    <div class="stat good"><span class="stat-icon"><?php icon("reports"); ?></span>
+        <strong><?= h(money($monthSales)) ?></strong><span>Sales This Month</span></div>
 </div>
 
 <div class="card">

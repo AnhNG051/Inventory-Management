@@ -74,11 +74,16 @@ if ($view == "form") {
         $savedIds = array_column($lines, "product_id");
     } elseif ($productId = filter_var(get("product_id"), FILTER_VALIDATE_INT)) {
         // coming from the low stock report: start with that product, enough to reach twice its reorder level
-        $stmt = $pdo->prepare("SELECT product_id, supplier_id, cost, quantity, reorder_level FROM products WHERE product_id = ? AND is_active = 1");
+        // (what is already on an Ordered purchase order counts, same as the report's "Suggested" column)
+        $stmt = $pdo->prepare("SELECT p.product_id, p.supplier_id, p.cost, p.quantity, p.reorder_level,
+                                      (SELECT COALESCE(SUM(i.quantity), 0) FROM purchase_order_items i
+                                       JOIN purchase_orders o ON o.po_id = i.po_id
+                                       WHERE i.product_id = p.product_id AND o.status = 'Ordered') AS on_order
+                               FROM products p WHERE p.product_id = ? AND p.is_active = 1");
         $stmt->execute([$productId]);
         if ($p = $stmt->fetch()) {
             $data["supplier_id"] = $p["supplier_id"];
-            $lines = [["product_id" => $p["product_id"], "quantity" => max(1, $p["reorder_level"] * 2 - $p["quantity"]), "price" => $p["cost"]]];
+            $lines = [["product_id" => $p["product_id"], "quantity" => max(1, $p["reorder_level"] * 2 - $p["quantity"] - $p["on_order"]), "price" => $p["cost"]]];
         }
     }
 
@@ -113,6 +118,15 @@ if ($view == "form") {
                     ->execute([$data["supplier_id"], $_SESSION["user_id"], $status, $data["order_date"], $data["expected_date"] ?: null, $data["note"]]);
                 $id = $pdo->lastInsertId();
             } else {
+                // lock the order: if someone ordered, received or cancelled it while this form was open, change nothing
+                // (without this, a received order could go back to draft and be received twice)
+                $check = $pdo->prepare("SELECT status FROM purchase_orders WHERE po_id = ? FOR UPDATE");
+                $check->execute([$id]);
+                if ($check->fetchColumn() !== "Draft") {
+                    $pdo->rollBack();
+                    flash("This purchase order is no longer a draft, so your changes were not saved.", "error");
+                    redirect("purchase_orders.php?show=view&id=$id");
+                }
                 $pdo->prepare("UPDATE purchase_orders SET supplier_id = ?, status = ?, order_date = ?, expected_date = ?, note = ? WHERE po_id = ?")
                     ->execute([$data["supplier_id"], $status, $data["order_date"], $data["expected_date"] ?: null, $data["note"], $id]);
                 $pdo->prepare("DELETE FROM purchase_order_items WHERE po_id = ?")->execute([$id]);

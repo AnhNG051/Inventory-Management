@@ -14,9 +14,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && post("action") == "logout") {
 
 if (is_logged_in()) redirect("dashboard.php");
 
-const MAX_FAILS = 5;        // wrong passwords in a row before the account is locked
-const LOCK_MINUTES = 15;
-
 $registering = get("show") == "register";
 $data = ["username" => "", "email" => ""];
 $error = "";      // login error
@@ -60,17 +57,12 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         }
     } else {
         // ---------- Login ----------
-        // locked_now and minutes_left are worked out by MySQL so PHP and MySQL time zones cannot disagree
-        $stmt = $pdo->prepare("SELECT user_id, username, password_hash, role, is_active, must_change, failed_logins,
-                                      locked_until > NOW() AS locked_now,
-                                      TIMESTAMPDIFF(MINUTE, NOW(), locked_until) + 1 AS minutes_left
-                               FROM users WHERE username = ?");
+        // (no lockout: wrong passwords are only written to the audit log)
+        $stmt = $pdo->prepare("SELECT user_id, username, password_hash, role, is_active, must_change FROM users WHERE username = ?");
         $stmt->execute([$data["username"]]);
         $user = $stmt->fetch();
 
-        if ($user && $user["locked_now"]) {
-            $error = "Too many failed attempts. Try again in " . $user["minutes_left"] . " minute(s).";
-        } elseif ($user && password_verify($password, $user["password_hash"])) {
+        if ($user && password_verify($password, $user["password_hash"])) {
             if (!$user["is_active"]) {
                 $error = "This account is disabled. Ask an admin.";
             } else {
@@ -78,23 +70,11 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 $_SESSION["user_id"] = $user["user_id"];
                 $_SESSION["username"] = $user["username"];
                 $_SESSION["role"] = $user["role"];
-                $_SESSION["last_active"] = time();
-                $pdo->prepare("UPDATE users SET failed_logins = 0, locked_until = NULL, last_login = NOW() WHERE user_id = ?")
-                    ->execute([$user["user_id"]]);
+                $pdo->prepare("UPDATE users SET last_login = NOW() WHERE user_id = ?")->execute([$user["user_id"]]);
                 log_action("login", "user", $user["user_id"], "Signed in");
                 redirect($user["must_change"] ? "profile.php" : "dashboard.php");
             }
         } else {
-            if ($user) {
-                $fails = $user["failed_logins"] + 1;
-                if ($fails >= MAX_FAILS) {
-                    $pdo->prepare("UPDATE users SET failed_logins = 0, locked_until = DATE_ADD(NOW(), INTERVAL " . LOCK_MINUTES . " MINUTE)
-                                   WHERE user_id = ?")->execute([$user["user_id"]]);
-                    log_action("locked", "user", $user["user_id"], "Locked after " . MAX_FAILS . " wrong passwords", $data["username"]);
-                } else {
-                    $pdo->prepare("UPDATE users SET failed_logins = ? WHERE user_id = ?")->execute([$fails, $user["user_id"]]);
-                }
-            }
             log_action("login_failed", "user", $user["user_id"] ?? null, "Wrong username or password", $data["username"]);
             // same message for a wrong username or a wrong password
             $error = "Invalid username or password";
@@ -106,7 +86,8 @@ page_start($registering ? "Register" : "Login", true);
 ?>
 
 <?php if ($registering): ?>
-<div class="card narrow">
+<div class="card narrow auth">
+    <div class="auth-scene scene-<?= h(daypart()) ?>"><?php scene(); ?></div>
     <h1>Create your account</h1>
     <p class="light">New accounts start as staff.</p>
     <form method="post" action="login.php?show=register" class="validate" novalidate>
@@ -141,7 +122,8 @@ page_start($registering ? "Register" : "Login", true);
     </form>
 </div>
 <?php else: ?>
-<div class="card narrow">
+<div class="card narrow auth">
+    <div class="auth-scene scene-<?= h(daypart()) ?>"><?php scene(); ?></div>
     <h1>Welcome back</h1>
     <p class="light">Log in to manage your stock.</p>
     <?php if ($error): ?><div class="alert error"><?= h($error) ?></div><?php endif; ?>

@@ -1,8 +1,6 @@
 <?php
 // Shared helpers: security headers, session, sanitizing, messages, CSRF, login checks, audit log.
 
-const IDLE_LIMIT = 1800;   // log the user out after 30 minutes without activity
-
 // security headers (the pages use no inline scripts or styles, so a strict policy works)
 header("X-Frame-Options: DENY");
 header("X-Content-Type-Options: nosniff");
@@ -12,21 +10,20 @@ header("Cache-Control: no-store");
 
 date_default_timezone_set("America/Vancouver");
 
+// No auto-logout: a login lasts until the user clicks Logout or closes the browser.
+// PHP normally deletes sessions that were idle for 24 minutes (and phpMyAdmin cleans the same shared
+// folder), so this site keeps its sessions in its own folder and lets them live for 30 days.
+const SESSION_DAYS = 30;
+$sessionDir = rtrim(session_save_path() ?: sys_get_temp_dir(), "/\\") . DIRECTORY_SEPARATOR . "inventory_sessions";
+if (!is_dir($sessionDir)) @mkdir($sessionDir, 0700, true);
+if (is_dir($sessionDir) && is_writable($sessionDir)) session_save_path($sessionDir);
+ini_set("session.gc_maxlifetime", (string) (SESSION_DAYS * 86400));
+
 session_set_cookie_params(["httponly" => true, "samesite" => "Lax"]);
 session_start();
 
 require_once __DIR__ . "/../config/database.php";
 require_once __DIR__ . "/layout.php";
-
-// idle timeout: forget the login when the user was away too long
-if (isset($_SESSION["user_id"])) {
-    if (time() - ($_SESSION["last_active"] ?? 0) > IDLE_LIMIT) {
-        $_SESSION = [];
-        flash("You were logged out because you were inactive for 30 minutes.", "error");
-    } else {
-        $_SESSION["last_active"] = time();
-    }
-}
 
 // ---------- Sanitizing ----------
 

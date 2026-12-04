@@ -1,0 +1,2 @@
+# settings for one computer only (see config/database.php)
+config/database.local.php

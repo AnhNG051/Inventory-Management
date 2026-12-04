@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 260" preserveAspectRatio="xMidYMax slice">
+  <!-- soft layered hills for the page backdrop: farther layers are paler (atmospheric depth) -->
+  <path fill="#dbe6e4" d="M0 150 C160 95 300 120 430 100 C580 78 700 130 860 105 C1010 82 1130 60 1290 95 C1420 122 1520 100 1600 90 V260 H0Z"/>
+  <path fill="#cfdeda" d="M0 190 C140 160 260 175 400 160 C560 142 640 185 820 170 C980 157 1080 135 1240 160 C1380 182 1500 160 1600 150 V260 H0Z"/>
+  <path fill="#c2d6cf" d="M0 225 C180 205 330 220 520 210 C700 200 820 230 1010 220 C1200 210 1360 200 1600 215 V260 H0Z"/>
+  <g fill="#b3ccc3">
+    <path d="M120 212 l14 -40 l14 40z M128 214 l10 -28 l10 28z"/>
+    <path d="M1380 206 l16 -46 l16 46z M1404 210 l11 -32 l11 32z"/>
+    <path d="M1440 208 l12 -34 l12 34z"/>
+  </g>
+</svg>

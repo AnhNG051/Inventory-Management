@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 120">
+  <!-- pine forest silhouette for the bottom of the sidebar -->
+  <path fill="#ffffff" fill-opacity="0.05" d="M0 70 C60 45 120 60 180 48 C210 42 228 46 240 50 V120 H0Z"/>
+  <g fill="#ffffff" fill-opacity="0.08">
+    <path d="M30 120 L30 110 L14 110 L30 80 L20 80 L34 52 L48 80 L38 80 L54 110 L38 110 L38 120Z"/>
+    <path d="M82 120 L82 112 L68 112 L82 88 L74 88 L86 66 L98 88 L90 88 L104 112 L90 112 L90 120Z"/>
+    <path d="M150 120 L150 108 L130 108 L150 72 L138 72 L156 40 L174 72 L162 72 L182 108 L162 108 L162 120Z"/>
+    <path d="M206 120 L206 112 L192 112 L206 90 L198 90 L210 70 L222 90 L214 90 L228 112 L214 112 L214 120Z"/>
+  </g>
+</svg>
