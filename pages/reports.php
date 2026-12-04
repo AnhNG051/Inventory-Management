@@ -9,15 +9,26 @@ $type = array_key_exists(get("type"), $tabs) ? get("type") : "valuation";
 $from = valid_date(get("from")) ? get("from") : date("Y-m-01", strtotime("-5 months"));
 $to = valid_date(get("to")) ? get("to") : date("Y-m-d");
 
-// ---------- CSV export of the Movements report (same date range as the screen) ----------
+// ---------- Movements filters (shared by the screen and the CSV export) ----------
+if ($type == "movements") {
+    $product = filter_var(get("product"), FILTER_VALIDATE_INT);
+    $moveType = in_array(get("move"), ["IN", "OUT"], true) ? get("move") : "";
+    $where = ["DATE(m.created_at) BETWEEN ? AND ?"];
+    $params = [$from, $to];
+    if ($product) { $where[] = "m.product_id = ?"; $params[] = $product; }
+    if ($moveType !== "") { $where[] = "m.type = ?"; $params[] = $moveType; }
+    $whereSql = "WHERE " . implode(" AND ", $where);
+}
+
+// ---------- CSV export of the Movements report (same filters as the screen) ----------
 if ($type == "movements" && get("export") == "csv") {
     $stmt = $pdo->prepare("SELECT m.created_at, p.sku, p.name, m.type, m.reason, m.quantity, m.note, u.username
                            FROM stock_movements m
                            JOIN products p ON p.product_id = m.product_id
                            JOIN users u ON u.user_id = m.user_id
-                           WHERE DATE(m.created_at) BETWEEN ? AND ?
+                           $whereSql
                            ORDER BY m.movement_id DESC");
-    $stmt->execute([$from, $to]);
+    $stmt->execute($params);
     csv_download("movements", ["Date", "SKU", "Product", "Type", "Reason", "Quantity", "Note", "User"], $stmt);
 }
 
@@ -33,15 +44,16 @@ if ($type == "valuation") {
 
 // ---------- Low Stock: what to order, minus what is already on order ----------
 if ($type == "lowstock") {
+    // suggested = enough to reach twice the reorder level, minus what is already ordered (0 = nothing more to order)
     $rows = $pdo->query("
-        SELECT p.product_id, p.sku, p.name, s.name AS supplier, p.quantity, p.reorder_level,
-               (SELECT COALESCE(SUM(i.quantity), 0) FROM purchase_order_items i
-                JOIN purchase_orders o ON o.po_id = i.po_id
-                WHERE i.product_id = p.product_id AND o.status = 'Ordered') AS on_order,
-               GREATEST(p.reorder_level * 2 - p.quantity, 1) AS suggested
-        FROM products p JOIN suppliers s ON s.supplier_id = p.supplier_id
-        WHERE p.is_active = 1 AND p.quantity <= p.reorder_level
-        ORDER BY p.quantity - p.reorder_level, p.name")->fetchAll();
+        SELECT t.*, GREATEST(t.reorder_level * 2 - t.quantity - t.on_order, 0) AS suggested
+        FROM (SELECT p.product_id, p.sku, p.name, s.name AS supplier, p.quantity, p.reorder_level,
+                     (SELECT COALESCE(SUM(i.quantity), 0) FROM purchase_order_items i
+                      JOIN purchase_orders o ON o.po_id = i.po_id
+                      WHERE i.product_id = p.product_id AND o.status = 'Ordered') AS on_order
+              FROM products p JOIN suppliers s ON s.supplier_id = p.supplier_id
+              WHERE p.is_active = 1 AND p.quantity <= p.reorder_level) t
+        ORDER BY t.quantity - t.reorder_level, t.name")->fetchAll();
 }
 
 // ---------- Sales: completed orders by month, best products and customers ----------
@@ -75,14 +87,6 @@ if ($type == "sales") {
 
 // ---------- Movements: every stock change in the date range ----------
 if ($type == "movements") {
-    $product = filter_var(get("product"), FILTER_VALIDATE_INT);
-    $moveType = in_array(get("move"), ["IN", "OUT"], true) ? get("move") : "";
-    $where = ["DATE(m.created_at) BETWEEN ? AND ?"];
-    $params = [$from, $to];
-    if ($product) { $where[] = "m.product_id = ?"; $params[] = $product; }
-    if ($moveType !== "") { $where[] = "m.type = ?"; $params[] = $moveType; }
-    $whereSql = "WHERE " . implode(" AND ", $where);
-
     $stmt = $pdo->prepare("SELECT COUNT(*) FROM stock_movements m $whereSql");
     $stmt->execute($params);
     $total = (int) $stmt->fetchColumn();
@@ -141,7 +145,7 @@ page_start("Reports");
 <?php elseif ($type == "lowstock"): ?>
     <div class="card">
         <h2>Low Stock</h2>
-        <p>Products at or below their reorder level. Suggested quantity brings the stock to twice the reorder level.</p>
+        <p>Products at or below their reorder level. Suggested quantity brings the stock to twice the reorder level, counting what is already on order.</p>
         <div class="table-wrap">
             <table>
                 <tr><th>SKU</th><th>Product</th><th class="hide-sm">Supplier</th><th class="num">In stock</th><th class="num">Reorder level</th>
@@ -259,7 +263,8 @@ page_start("Reports");
             <div class="field"><label for="to">To</label><input type="date" id="to" name="to" value="<?= h($to) ?>"></div>
             <div>
                 <button type="submit" class="btn">Show</button>
-                <a href="reports.php?<?= h(http_build_query(["type" => "movements", "from" => $from, "to" => $to, "export" => "csv"])) ?>" class="btn light">Export CSV</a>
+                <a href="reports.php?<?= h(http_build_query(["type" => "movements", "product" => $product ?: "", "move" => $moveType,
+                                                              "from" => $from, "to" => $to, "export" => "csv"])) ?>" class="btn light">Export CSV</a>
             </div>
         </form>
     </div>

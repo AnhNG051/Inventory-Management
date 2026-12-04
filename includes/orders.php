@@ -173,7 +173,9 @@ function complete_sale($soId) {
 }
 
 // sales order Pending/Completed -> Cancelled. A completed order puts its stock back.
-function cancel_sale($soId) {
+// $mayUndoCompleted: only admins may cancel a completed order. It is checked here, after the row
+// is locked, so the status cannot change between the check and the cancel.
+function cancel_sale($soId, $mayUndoCompleted) {
     global $pdo;
     $pdo->beginTransaction();
     $stmt = $pdo->prepare("SELECT status FROM sales_orders WHERE so_id = ? FOR UPDATE");
@@ -182,6 +184,10 @@ function cancel_sale($soId) {
     if ($status !== "Pending" && $status !== "Completed") {
         $pdo->rollBack();
         return "This sales order cannot be cancelled.";
+    }
+    if ($status == "Completed" && !$mayUndoCompleted) {
+        $pdo->rollBack();
+        return "Only an admin can cancel a completed sales order.";
     }
     if ($status == "Completed") {
         $stmt = $pdo->prepare("SELECT product_id, quantity FROM sales_order_items WHERE so_id = ? ORDER BY product_id");

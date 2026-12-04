@@ -14,8 +14,6 @@ CREATE TABLE users (
     role          ENUM('admin', 'staff') NOT NULL DEFAULT 'staff',
     is_active     TINYINT(1) NOT NULL DEFAULT 1,          -- 0 = account disabled
     must_change   TINYINT(1) NOT NULL DEFAULT 0,          -- 1 = must set a new password at next login
-    failed_logins INT NOT NULL DEFAULT 0,                 -- wrong passwords in a row
-    locked_until  DATETIME NULL,                          -- login blocked until this time
     last_login    DATETIME NULL,
     created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;

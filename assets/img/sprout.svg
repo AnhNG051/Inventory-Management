@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- small sprout used for empty tables -->
+  <ellipse cx="32" cy="54" rx="20" ry="5" fill="#d9e3dd"/>
+  <path d="M32 53 C32 44 32 38 33 30" stroke="#5f8f6c" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <path d="M33 34 C24 34 16 28 15 18 C25 18 32 24 33 34Z" fill="#8fbf7f"/>
+  <path d="M33 30 C35 20 43 13 53 14 C52 25 44 31 33 30Z" fill="#6fa86a"/>
+  <path d="M33 34 C27 30 22 25 18 20" stroke="#5f8f6c" stroke-width="1.2" fill="none" stroke-linecap="round" opacity="0.6"/>
+  <path d="M33 30 C39 26 45 21 50 16" stroke="#4e7f5a" stroke-width="1.2" fill="none" stroke-linecap="round" opacity="0.6"/>
+</svg>

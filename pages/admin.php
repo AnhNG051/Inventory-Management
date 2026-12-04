@@ -1,11 +1,11 @@
 <?php
-// Admin area: users (role, disable, unlock, reset password) and the audit log (admin.php?show=audit).
+// Admin area: users (role, disable, reset password) and the audit log (admin.php?show=audit).
 require_once "../includes/functions.php";
 require_admin();
 
 $showAudit = get("show") == "audit";
 
-// ---------- Actions (POST): role, enable/disable, unlock, reset password ----------
+// ---------- Actions (POST): role, enable/disable, reset password ----------
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
     csrf_check();
     $id = filter_var(post("user_id"), FILTER_VALIDATE_INT);
@@ -27,14 +27,10 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $pdo->prepare("UPDATE users SET is_active = 1 - is_active WHERE user_id = ?")->execute([$id]);
         log_action($target["is_active"] ? "disable" : "enable", "user", $id, $target["username"]);
         flash($target["is_active"] ? "Account disabled." : "Account enabled.");
-    } elseif ($action == "unlock") {
-        $pdo->prepare("UPDATE users SET failed_logins = 0, locked_until = NULL WHERE user_id = ?")->execute([$id]);
-        log_action("unlock", "user", $id, $target["username"]);
-        flash("Account unlocked.");
     } elseif ($action == "reset") {
         // temporary password that passes the password rule; the user must change it at the next login
         $temp = "Tmp" . random_int(1000, 9999) . bin2hex(random_bytes(2));
-        $pdo->prepare("UPDATE users SET password_hash = ?, must_change = 1, failed_logins = 0, locked_until = NULL WHERE user_id = ?")
+        $pdo->prepare("UPDATE users SET password_hash = ?, must_change = 1 WHERE user_id = ?")
             ->execute([password_hash($temp, PASSWORD_DEFAULT), $id]);
         log_action("reset_password", "user", $id, $target["username"]);
         flash("Temporary password for " . $target["username"] . ": $temp (shown once, they must change it at next login).");
@@ -73,8 +69,7 @@ if ($showAudit) {
     $actions = $pdo->query("SELECT DISTINCT action FROM audit_log ORDER BY action")->fetchAll(PDO::FETCH_COLUMN);
     $entities = $pdo->query("SELECT DISTINCT entity FROM audit_log WHERE entity <> '' ORDER BY entity")->fetchAll(PDO::FETCH_COLUMN);
 } else {
-    $users = $pdo->query("SELECT user_id, username, email, role, is_active, last_login, created_at,
-                                 locked_until > NOW() AS locked_now
+    $users = $pdo->query("SELECT user_id, username, email, role, is_active, last_login, created_at
                           FROM users ORDER BY username")->fetchAll();
 }
 
@@ -167,7 +162,7 @@ page_start("Admin");
                     <td><?= h($u["username"]) ?><?= $self ? " (you)" : "" ?></td>
                     <td class="hide-sm"><?= h($u["email"]) ?></td>
                     <td><?= tag($u["role"]) ?></td>
-                    <td><?= tag($u["locked_now"] ? "Locked" : ($u["is_active"] ? "Active" : "Disabled")) ?></td>
+                    <td><?= tag($u["is_active"] ? "Active" : "Disabled") ?></td>
                     <td class="hide-sm"><?= h($u["last_login"] ?? "-") ?></td>
                     <td class="actions wrap">
                         <?php if (!$self): ?>
@@ -186,14 +181,6 @@ page_start("Admin");
                                 <input type="hidden" name="user_id" value="<?= h($u["user_id"]) ?>">
                                 <input type="hidden" name="action" value="toggle">
                                 <button type="submit" class="btn small"><?= $u["is_active"] ? "Disable" : "Enable" ?></button>
-                            </form>
-                        <?php endif; ?>
-                        <?php if ($u["locked_now"]): ?>
-                            <form method="post" action="admin.php">
-                                <?php csrf_field(); ?>
-                                <input type="hidden" name="user_id" value="<?= h($u["user_id"]) ?>">
-                                <input type="hidden" name="action" value="unlock">
-                                <button type="submit" class="btn small">Unlock</button>
                             </form>
                         <?php endif; ?>
                         <form method="post" action="admin.php" data-confirm="Reset the password for <?= h($u["username"]) ?>?">

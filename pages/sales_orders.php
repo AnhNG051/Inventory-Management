@@ -41,18 +41,12 @@ if (in_array($action, ["complete", "cancel"], true)) {
             flash("Sales order completed. Stock was reduced.");
         }
     } elseif ($soId && $action == "cancel") {
-        $stmt = $pdo->prepare("SELECT status FROM sales_orders WHERE so_id = ?");
-        $stmt->execute([$soId]);
-        if ($stmt->fetchColumn() == "Completed" && !is_admin()) {   // undoing a sale changes stock, so admins only
-            flash("Only an admin can cancel a completed sales order.", "error");
+        $error = cancel_sale($soId, is_admin());   // undoing a completed sale changes stock, so admins only
+        if ($error) {
+            flash($error, "error");
         } else {
-            $error = cancel_sale($soId);
-            if ($error) {
-                flash($error, "error");
-            } else {
-                log_action("cancel", "sales_order", $soId, "$no cancelled");
-                flash("Sales order cancelled.");
-            }
+            log_action("cancel", "sales_order", $soId, "$no cancelled");
+            flash("Sales order cancelled.");
         }
     }
     redirect("sales_orders.php?show=view&id=" . (int) $soId);
@@ -108,7 +102,15 @@ if ($view == "form") {
                     ->execute([$data["customer_id"], $_SESSION["user_id"], $data["order_date"], $data["note"]]);
                 $id = $pdo->lastInsertId();
             } else {
-                $pdo->prepare("UPDATE sales_orders SET customer_id = ?, order_date = ?, note = ? WHERE so_id = ? AND status = 'Pending'")
+                // lock the order: if someone completed or cancelled it while this form was open, change nothing
+                $check = $pdo->prepare("SELECT status FROM sales_orders WHERE so_id = ? FOR UPDATE");
+                $check->execute([$id]);
+                if ($check->fetchColumn() !== "Pending") {
+                    $pdo->rollBack();
+                    flash("This sales order is no longer pending, so your changes were not saved.", "error");
+                    redirect("sales_orders.php?show=view&id=$id");
+                }
+                $pdo->prepare("UPDATE sales_orders SET customer_id = ?, order_date = ?, note = ? WHERE so_id = ?")
                     ->execute([$data["customer_id"], $data["order_date"], $data["note"], $id]);
                 $pdo->prepare("DELETE FROM sales_order_items WHERE so_id = ?")->execute([$id]);
             }
